@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador 3D ECOGALPON SMART</title>
+<meta name="claude:search" content="Simulador 3D interactivo de una granja avícola con cuatro galpones de pollos de engorde, muro perimetral, portón, campo solar y un centro de datos para monitorear y controlar. Se arrastra el sol para cambiar la hora y la luz, se gira la cámara con el mouse y un celular simulado y un granjero con su teléfono muestran en vivo temperatura, amoníaco, alimentación y energía. Parecido a un gemelo digital o maqueta virtual de un sistema IoT agrícola.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#121417);--ink:light-dark(#1a1c1f,#eef0f2);--mute:light-dark(#5c636b,#a3abb4);
+--line:light-dark(#e3e5e8,#2a2f35);--panel:light-dark(#f4f5f2,#1b1f24);
+--acc:#f0a81a;--sky:#2a78b5;--ok:#2f9a5a;--warn:#e08a00;--bad:#d9412b;
+--scr:light-dark(#eef1f4,#0d1014);--card:light-dark(#ffffff,#1a1e24)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;margin:0}
+h1{font-size:clamp(28px,4vw,44px);font-weight:800}
+h2{font-size:clamp(24px,3vw,34px);font-weight:800;margin-bottom:10px}
+.wrap{max-width:1320px;margin:0 auto;padding:0 18px}
+header{padding:22px 0 12px}
+header p,.lead{margin:6px 0 0;color:var(--mute);max-width:75ch}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:22px;align-items:start}
+@media(max-width:1020px){.main{grid-template-columns:minmax(0,1fr)}}
+.view{position:relative;border-radius:16px;overflow:hidden;background:#8ccbf0;height:min(70vh,660px);min-height:380px;touch-action:none}
+.view canvas{display:block;width:100%;height:100%;outline:none}
+.ov{position:absolute;pointer-events:none;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+#hud{right:14px;top:10px;text-align:right}
+#hud b{display:block;font-size:30px;line-height:1.1}
+#hud span{font-size:14px;font-weight:600}
+.hint{left:12px;top:10px;background:rgba(0,0,0,.45);font-size:13px;padding:5px 10px;border-radius:20px;text-shadow:none}
+.cams{position:absolute;left:10px;bottom:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px}
+.cams button{background:rgba(20,24,30,.72);color:#fff;border-color:transparent;min-height:40px;font-size:14px}
+.cams button.on{background:var(--acc);color:#1a1300}
+#nogl{position:absolute;inset:0;display:none;place-items:center;color:#fff;background:#24303c;padding:20px;text-align:center}
+.ctrl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px 18px;background:var(--panel);border-radius:14px;padding:16px;margin-top:14px}
+.ctrl label,.lbl{display:block;font-size:14px;font-weight:600}
+.ctrl label span{float:right;font-weight:500;color:var(--mute)}
+input[type=range]{width:100%;height:32px;accent-color:var(--acc)}
+select{width:100%;font:inherit;font-size:16px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:44px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.on{background:var(--acc);border-color:var(--acc);color:#1a1300}
+button.cut{background:var(--bad);border-color:var(--bad);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+/* teléfono */
+.phone{width:100%;max-width:350px;margin:0 auto;background:#111;border-radius:42px;padding:12px;box-shadow:0 20px 50px rgba(0,0,0,.25);position:sticky;top:12px}
+.screen{background:var(--scr);border-radius:32px;overflow:hidden;height:min(760px,90vh);display:flex;flex-direction:column;position:relative}
+.sbar{display:flex;justify-content:space-between;font-size:13px;font-weight:600;padding:10px 22px 4px}
+.apphead{padding:4px 14px 8px;border-bottom:1px solid var(--line)}
+.apphead b{font-size:18px}
+.apphead small{display:block;font-size:13px;color:var(--mute)}
+.tabs{display:flex;gap:4px;margin-top:8px}
+.tabs button{flex:1;min-height:36px;padding:4px 0;font-size:13px;border-radius:9px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:5px}
+.feed{overflow-y:auto;padding:12px;display:grid;gap:10px;flex:1;align-content:start}
+.card{background:var(--card);border-radius:16px;padding:12px 14px}
+.big{display:flex;justify-content:space-between;align-items:end;gap:8px}
+.big .v{font-size:40px;font-weight:800;line-height:1}
+.pill{font-size:13px;font-weight:700;padding:3px 10px;border-radius:20px;color:#fff;white-space:nowrap}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.k{font-size:13px;color:var(--mute)}
+.kv{font-size:21px;font-weight:700;line-height:1.15}
+.bar{height:8px;border-radius:6px;background:light-dark(#e4e7ea,#2a3038);margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:6px}
+.act{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:5px 0;border-bottom:1px solid var(--line)}
+.act:last-child{border:0}
+.st{font-weight:700}
+.grow{display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer;font-size:14px}
+.grow:last-child{border:0}
+.grow b{font-size:15px}
+.log{font-size:13px;display:grid;gap:5px}
+.log div{display:grid;grid-template-columns:44px 1fr;gap:6px}
+.log .a{color:var(--bad);font-weight:600}
+.toast{position:absolute;left:10px;right:10px;top:40px;background:#1d232b;color:#fff;border-radius:16px;padding:10px 14px;font-size:14px;box-shadow:0 8px 20px rgba(0,0,0,.3);transform:translateY(calc(-100% - 60px));transition:transform .35s;z-index:3}
+.toast.show{transform:none}
+.toast b{display:block;font-size:13px;color:var(--acc)}
+/* centro de datos */
+section{padding:44px 0 10px}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.sum div{background:#1c232c;color:#fff;border-radius:12px;padding:12px 14px}
+.sum span{display:block;font-size:13px;color:#aab4bf}
+.sum b{font-size:26px}
+.gcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px}
+.gc{background:var(--panel);border-radius:14px;padding:14px;border-top:5px solid var(--ok)}
+.gc h3{font-size:19px;display:flex;justify-content:space-between;gap:8px}
+.gc .row{display:flex;justify-content:space-between;font-size:14px;padding:3px 0}
+.eq{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px;padding:5px 0;border-top:1px solid var(--line);font-size:14px}
+.seg{display:flex}
+.seg button{min-height:36px;padding:4px 9px;font-size:13px;border-radius:0;margin-left:-1px}
+.seg button:first-child{border-radius:8px 0 0 8px}.seg button:last-child{border-radius:0 8px 8px 0}
+.st-on{color:var(--ok);font-weight:700}.st-off{color:var(--mute)}
+.flow{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 20px}
+.flow div{flex:1 1 150px;background:var(--panel);border-radius:12px;padding:12px}
+.flow b{display:block}
+.flow span{font-size:14px;color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--mute);font-weight:600}
+td:first-child{font-weight:700}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.rules div{border-top:4px solid var(--acc);background:var(--panel);border-radius:0 0 12px 12px;padding:12px 14px}
+.rules b{display:block;margin-bottom:4px}
+footer{padding:30px 0 40px;color:var(--mute);font-size:14px}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(max-width:600px){.view{height:62vh}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:400;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>ECOGALPON SMART: la granja en 3D</h1>
+<p>Cuatro galpones de 5,000 pollos cada uno, como en nuestra maqueta. La red eléctrica y la energía de los paneles llegan por postes al centro de datos. Gira la granja con el mouse o el dedo, arrastra el sol para cambiar la hora y mira cómo los sensores, servos y extractores trabajan solos mientras el centro de datos y el celular lo reportan todo.</p>
+</header>
+
+<div class="main">
+<div>
+<div class="view" id="view">
+<canvas id="c3d" aria-label="Granja avícola en 3D"></canvas>
+<div class="ov hint">Arrastra el sol · gira con el mouse · toca un galpón</div>
+<div class="ov" id="hud"><b id="clock">06:30</b><span id="luxlbl"></span></div>
+<div class="cams" id="cams">
+<button data-cam="general" class="on">Vista general</button>
+<button data-cam="galpon">Dentro del galpón</button>
+<button data-cam="dc">Centro de datos</button>
+<button data-cam="persona">Granjero</button>
+</div>
+<div id="nogl">No se pudo iniciar la vista 3D en este navegador. El celular y el centro de datos siguen funcionando.</div>
+</div>
+
+<div class="ctrl">
+<div><label for="hora">Hora del día <span id="horaV"></span></label><input type="range" id="hora" min="0" max="23.9" step="0.1"></div>
+<div><span class="lbl">Tiempo</span><div class="btns"><button id="play" class="on">Pausar</button><button id="spd">Velocidad 1×</button></div></div>
+<div><label for="zona">Zona rural</label><select id="zona"><option value="sierra">Sierra (frío de noche)</option><option value="costa">Costa (templado)</option><option value="selva">Selva (calor y humedad)</option></select></div>
+<div><label for="nube">Nubosidad <span id="nubeV"></span></label><input type="range" id="nube" min="0" max="1" step="0.05"></div>
+<div><label for="aves">Pollos por galpón <span id="avesV"></span></label><input type="range" id="aves" min="2000" max="5000" step="100"></div>
+<div><span class="lbl">Red eléctrica</span><div class="btns"><button id="corte">Simular corte de luz</button></div></div>
+<div><span class="lbl">Vista</span><div class="btns"><button id="techos">Mostrar techos</button><button id="etiq" class="on">Etiquetas</button></div></div>
+</div>
+<p class="note">Simulación conceptual con valores aproximados: sirve para explicar cómo funcionaría el sistema, no reemplaza mediciones reales.</p>
+</div>
+
+<div class="phone" aria-label="Celular con la app">
+<div class="screen">
+<div class="toast" id="toast"><b>ECOGALPON · alerta</b><span id="toastT"></span></div>
+<div class="sbar"><span id="pClock">06:30</span><span>4G ▮▮▮</span></div>
+<div class="apphead"><b>ECOGALPON</b><small><span class="dot" id="pDot"></span><span id="pConn">Granja · en línea</span></small>
+<div class="tabs" id="tabs"><button data-t="-1" class="on">Granja</button><button data-t="0">G1</button><button data-t="1">G2</button><button data-t="2">G3</button><button data-t="3">G4</button></div></div>
+<div class="feed" id="pFeed"></div>
+</div></div>
+</div>
+
+<section id="centro">
+<h2>Centro de datos: monitoreo y control</h2>
+<p class="lead">Es la caseta en la esquina de la granja. Recibe los datos de los cuatro galpones, guarda el historial y permite pasar cualquier equipo a manual. El celular solo consulta; el control se hace aquí.</p>
+<div class="sum" id="sum"></div>
+<div class="gcards" id="gcards"></div>
+</section>
+
+<section>
+<h2>Cómo viaja el dato del galpón al celular</h2>
+<div class="flow">
+<div><b>1. Sensores</b><span>Temperatura, humedad, amoníaco, luz, energía y nivel de alimento en cada galpón.</span></div>
+<div><b>2. ESP32 por galpón</b><span>Lee cada 10 s, decide y acciona relés y servos aunque no haya internet.</span></div>
+<div><b>3. Centro de datos</b><span>Recibe por Wi-Fi o LoRa, guarda el historial y permite el control manual.</span></div>
+<div><b>4. Envío 4G</b><span>El router 4G sube los datos a la nube, pensado para zonas rurales.</span></div>
+<div><b>5. Celular</b><span>El granjero ve todo y recibe alertas donde esté.</span></div>
+</div>
+<h2>Componentes propuestos</h2>
+<table class="stack"><thead><tr><th>Componente</th><th>Modelo sugerido</th><th>Para qué sirve</th><th>En la maqueta</th></tr></thead><tbody id="bom"></tbody></table>
+<p class="note">Modelos de referencia para el diseño; falta cotizarlos y validarlos con el prototipo.</p>
+</section>
+
+<section>
+<h2>Reglas que sigue el controlador</h2>
+<div class="rules" id="rules"></div>
+</section>
+<footer>ECOGALPON SMART · proyecto del curso Emprendimiento e Innovación en Ingeniería Eléctrica, UNSAAC. Simulación conceptual basada en la maqueta del equipo.</footer>
+</div>
+
+<script src="lib/three.min.js"></script>
+<script src="lib/OrbitControls.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const ZONES={sierra:{n:'Sierra',min:2,max:20,rh:55},costa:{n:'Costa',min:16,max:27,rh:75},selva:{n:'Selva',min:22,max:33,rh:85}};
+const FEED_H=[6,10,14,18],NG=4,GX=[-24,-8,8,24],GZ=-6;
+const PV_W=14400,BAT_WH=19200,SILO=3000,BPG=140;
+const MODES=[['auto','Auto'],['on','Sí'],['off','No']];
+const EQ=[['heat','Criadoras'],['fan','Extractores'],['cur','Cortinas'],['lamp','Luces']];
+
+/* ---------- tablas fijas ---------- */
+const bom=[
+['Controlador por galpón','ESP32 DevKit','Lee los sensores, aplica las reglas y envía los datos.','ESP32'],
+['Temperatura y humedad','DHT22 o SHT31 (2–3 por galpón)','Mide el clima a la altura de los pollos.','DHT22'],
+['Amoníaco','MQ-137 (5–200 ppm)','Detecta NH₃ de la cama; ventila sobre 20 ppm.','MQ-137'],
+['Intensidad luminosa','BH1750','Mide lux afuera y adentro; enciende luces y lo reporta.','BH1750 o LDR'],
+['Dosificador de alimento','Servomotor MG996R en la salida del silo','Abre la compuerta en los horarios programados.','SG90'],
+['Nivel de silo','Celda de carga + HX711 o HC-SR04','Avisa cuándo queda poco alimento.','HC-SR04'],
+['Ventilación','2 extractores de 0,5 HP con relé o SSR','Sacan calor y amoníaco.','Ventilador 12 V'],
+['Calefacción','2 criadoras eléctricas (o a gas con electroválvula)','Dan calor a los pollitos los primeros días.','Foco o resistencia'],
+['Cortinas','Motorreductor 12 V','Abren o cierran la ventilación natural.','Servo SG90'],
+['Centro de datos','Mini PC o Raspberry Pi 4 + monitor','Junta los datos de los 4 galpones, guarda historial y permite el control manual.','Laptop o Raspberry Pi'],
+['Red interna','Wi-Fi o LoRa SX1276','Une cada galpón con el centro de datos.','Wi-Fi'],
+['Comunicación','Router 4G','Sube los datos al celular desde zonas rurales.','Celular como hotspot'],
+['Energía solar','32 paneles de 450 W (14,4 kWp) + MPPT','Genera energía y carga las baterías.','Panel 10 W'],
+['Respaldo','Baterías LiFePO4 (19,2 kWh) + inversor','Mantienen todo encendido durante cortes.','Batería 12 V 7 Ah'],
+['Postes y cableado','Postes de madera de 8 m, conductor de aluminio y tablero en el centro de datos','Traen la red eléctrica y la energía solar al centro de datos.','Palitos de brocheta e hilo'],
+['Medición de energía','INA219 y ZMPT101B','Miden la carga solar y detectan cortes de la red.','INA219']];
+$('bom').innerHTML=bom.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('');
+const rules=[
+['Temperatura objetivo','Baja con la edad: unos 32 °C el día 1 hasta unos 21 °C desde la semana 6.'],
+['Hace frío','Si la temperatura cae 1,5 °C bajo el objetivo, prende las criadoras y cierra las cortinas.'],
+['Hace calor','Si sube 2 °C sobre el objetivo, prende los extractores; desde 1 °C abre las cortinas.'],
+['Amoníaco','Sobre 20 ppm ventila aunque haga frío; sobre 25 ppm envía alerta al celular.'],
+['Alimento','El servo abre el silo a las 6:00, 10:00, 14:00 y 18:00. Avisa cuando queda menos del 20 %.'],
+['Luz','Si adentro hay menos de 20 lux entre las 5:00 y 22:00, enciende las luces LED.'],
+['Corte de luz','Las baterías sostienen todo. Si bajan, apaga primero criadoras (50 %), luego luces (30 %) y extractores (15 %).'],
+['Control manual','Desde el centro de datos cualquier equipo puede pasar a manual; en Auto vuelve a las reglas.']];
+$('rules').innerHTML=rules.map(r=>'<div><b>'+r[0]+'</b>'+r[1]+'</div>').join('');
+
+/* ---------- simulación ---------- */
+let S;
+const target=a=>Math.max(21,32-0.27*(a-1));
+const newG=(age,i)=>({age,Tin:target(age)-0.5,RH:60,nh3:5+i*3,cur:0,curT:0,fan:false,heat:false,lamp:false,feeding:0,hop:SILO*(0.85-i*0.12),trough:30,heatW:false,fanW:false,mode:{heat:'auto',fan:'auto',cur:'auto',lamp:'auto'}});
+const fresh=()=>({t:6.5,day:1,play:true,speed:1,zone:'sierra',cloud:.2,n:5000,grid:true,soc:.8,kwh:0,outMin:0,lastMin:390,log:[],sel:-1,roofs:false,labels:true,pv:0,load:0,gridW:0,G:[7,16,28,38].map(newG)});
+const fmt=t=>{const m=Math.floor(((t%24)+24)%24*60);return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+const elev=t=>t>6&&t<18?Math.sin(Math.PI*(t-6)/12):0;
+const irr=()=>1000*elev(S.t)*(1-0.75*S.cloud);
+const tout=()=>{const z=ZONES[S.zone];return z.min+(z.max-z.min)*(0.5+0.5*Math.cos(2*Math.PI*(S.t-14)/24))};
+const luxOut=()=>Math.round(irr()*105+(elev(S.t)>0?400*(1-S.cloud):0)+(S.t>5.5&&S.t<18.5?50:0.5));
+const luxIn=g=>luxOut()*0.006*(0.35+0.65*g.cur)+(g.lamp?60:0);
+const daily=g=>S.n*(0.02+0.004*g.age);
+const gn=i=>'G'+(i+1)+': ';
+
+let toastT=0;
+function log(text,alert,gi){
+ S.log.unshift({h:fmt(S.t),text,a:!!alert,g:gi??-1});S.log=S.log.slice(0,40);
+ if(alert){$('toastT').textContent=text;$('toast').classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('show'),4500)}
+}
+const flags={};
+function alertOnce(key,cond,text,gi){if(cond&&!flags[key]){flags[key]=1;log(text,1,gi)}else if(!cond)flags[key]=0}
+function startFeed(i,manual){
+ const g=S.G[i];if(g.feeding>0)return;
+ if(g.hop<=0){log(gn(i)+'silo vacío, no se pudo dar comida',1,i);return}
+ if(!S.grid&&S.soc<0.1){log(gn(i)+'batería agotada, comida pospuesta',1,i);return}
+ g.feeding=10;log(gn(i)+(manual?'comida manual: ':'')+'servo abre el silo ('+Math.round(daily(g)/4)+' kg)',0,i);
+}
+function step(){
+ S.t+=1/60;
+ if(S.t>=24){S.t-=24;S.day++;S.kwh=0;S.G.forEach(g=>{if(g.age<45)g.age++});log('Nuevo día '+S.day)}
+ const min=Math.round(S.t*60)%1440;
+ if(min!==S.lastMin){if(FEED_H.some(h=>h*60===min))S.G.forEach((g,i)=>startFeed(i,false));S.lastMin=min}
+ const To=tout(),z=ZONES[S.zone],ok=th=>S.grid||S.soc>th,I=irr();
+ let load=60;
+ S.G.forEach((g,i)=>{
+  const T=target(g.age),m=g.mode;
+  if(g.Tin<T-1.5)g.heatW=true;else if(g.Tin>T-0.3)g.heatW=false;
+  if(g.Tin>T+2||g.nh3>20)g.fanW=true;else if(g.Tin<T+0.5&&g.nh3<12)g.fanW=false;
+  const heat=m.heat==='auto'?g.heatW&&ok(.5):m.heat==='on'&&ok(.02);
+  const fan=m.fan==='auto'?g.fanW&&ok(.15):m.fan==='on'&&ok(.02);
+  if(m.cur==='auto'){if(g.Tin>T+1&&To<g.Tin)g.curT=1;else if(g.Tin<T)g.curT=0;if(g.nh3>20&&g.curT===0&&!fan)g.curT=0.4}
+  else g.curT=m.cur==='on'?1:0;
+  const moving=Math.abs(g.cur-g.curT)>0.01;
+  if(moving)g.cur+=Math.sign(g.curT-g.cur)*Math.min(0.1,Math.abs(g.curT-g.cur));
+  const nat=luxOut()*0.006*(0.35+0.65*g.cur);
+  const lamp=m.lamp==='auto'?S.t>=5&&S.t<22&&nat<20&&ok(.3):m.lamp==='on'&&ok(.02);
+  if(heat!==g.heat){const shed=m.heat==='auto'&&g.heatW&&!ok(.5);log(gn(i)+(heat?'criadoras encendidas (hace frío)':shed?'criadoras apagadas para ahorrar batería':'criadoras apagadas'),shed,i)}
+  if(fan!==g.fan)log(gn(i)+(fan?'extractores encendidos ('+(g.nh3>20?'amoníaco alto':'calor')+')':'extractores apagados'),0,i);
+  if(lamp!==g.lamp)log(gn(i)+(lamp?'luces LED encendidas':'luces LED apagadas'),0,i);
+  if(moving&&!g.wasMoving)log(gn(i)+(g.curT>g.cur?'cortinas abriéndose':'cortinas cerrándose'),0,i);
+  g.wasMoving=moving;g.heat=heat;g.fan=fan;g.lamp=lamp;
+  if(g.feeding>0){const q=Math.min(daily(g)/40,g.hop);g.hop-=q;g.trough=Math.min(100,g.trough+10);g.feeding--;load+=20;if(!g.feeding)log(gn(i)+'servo cierra el silo',0,i)}
+  else g.trough=Math.max(0,g.trough-0.45*(S.n/5000));
+  const k=0.01+0.02*g.cur+0.06*(fan?1:0);
+  g.Tin+=(To-g.Tin)*k+S.n*(0.8e-5+0.05e-5*g.age)+I*0.00003+(heat?0.22:0);
+  g.RH+=0.35*(S.n/5000)-k*3*(g.RH-z.rh+5)-(heat?0.15:0);g.RH=Math.min(98,Math.max(25,g.RH));
+  g.nh3+=0.25*(S.n/5000)*(1+g.age/20)-g.nh3*k*3;g.nh3=Math.max(0,g.nh3);
+  load+=(heat?3000:0)+(fan?740:0)+(lamp?150:0)+(moving?60:0);
+  alertOnce('n'+i,g.nh3>25,gn(i)+'amoníaco alto, '+g.nh3.toFixed(0)+' ppm',i);
+  alertOnce('c'+i,g.Tin<T-3,gn(i)+'galpón frío, '+g.Tin.toFixed(1)+' °C',i);
+  alertOnce('h'+i,g.Tin>T+4,gn(i)+'galpón caliente, '+g.Tin.toFixed(1)+' °C',i);
+  alertOnce('s'+i,g.hop<SILO*0.2,gn(i)+'queda poco alimento en el silo',i);
+ });
+ const pv=I/1000*PV_W*0.8;S.pv=pv;S.load=load;S.kwh+=pv/60000;
+ const net=pv-load;
+ if(S.grid){S.gridW=net<0?-net:0;if(net>0)S.soc=Math.min(1,S.soc+net/60/BAT_WH)}
+ else{S.gridW=0;S.soc=Math.max(0,Math.min(1,S.soc+net/60/BAT_WH));S.outMin++}
+ alertOnce('bat',!S.grid&&S.soc<0.3,'Batería baja: '+Math.round(S.soc*100)+' %');
+}
+const status=g=>{const d=g.Tin-target(g.age);return Math.abs(d)<=2?['Óptimo','var(--ok)','#2f9a5a']:d<0?['Frío','var(--sky)','#2a78b5']:['Calor','var(--bad)','#d9412b']};
+const nh3s=v=>v<10?['Bueno','var(--ok)']:v<20?['Aceptable','var(--warn)']:v<25?['Alto','var(--warn)']:['Peligroso','var(--bad)'];
+
+/* ---------- 3D ---------- */
+const TH=window.THREE;let R=null;
+const W={birds:[],G:[],labels:[]};
+const mats={};
+const M=(c,o)=>{const k=c+JSON.stringify(o||{});return mats[k]||(mats[k]=new TH.MeshStandardMaterial(Object.assign({color:c,roughness:.85},o||{})))};
+function box(w,h,d,c,x,y,z,p,o){const m=new TH.Mesh(new TH.BoxGeometry(w,h,d),typeof c==='number'?M(c,o):c);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;(p||R.scene).add(m);return m}
+function cyl(rt,rb,h,c,x,y,z,p,seg){const m=new TH.Mesh(new TH.CylinderGeometry(rt,rb,h,seg||14),typeof c==='number'?M(c):c);m.position.set(x,y,z);m.castShadow=true;(p||R.scene).add(m);return m}
+function rr(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function sprite(w,h,sc){const c=document.createElement('canvas');c.width=w;c.height=h;const tex=new TH.CanvasTexture(c);tex.minFilter=TH.LinearFilter;const s=new TH.Sprite(new TH.SpriteMaterial({map:tex,depthTest:false,transparent:true}));s.scale.set(sc*w/h,sc,1);s.renderOrder=10;s.userData={c,ctx:c.getContext('2d'),tex,bs:s.scale.clone()};return s}
+function tag(s,l1,l2,col){const {c,ctx,tex}=s.userData;ctx.clearRect(0,0,c.width,c.height);rr(ctx,4,4,c.width-8,c.height-8,24);ctx.fillStyle='rgba(18,22,28,.86)';ctx.fill();ctx.fillStyle=col||'#f0a81a';rr(ctx,4,4,16,c.height-8,8);ctx.fill();ctx.fillStyle='#fff';
+ if(l2){ctx.font='700 44px Archivo,sans-serif';ctx.fillText(l1,36,60);ctx.font='500 34px Archivo,sans-serif';ctx.fillStyle='#d5dbe1';ctx.fillText(l2,36,108)}else{ctx.font='700 40px Archivo,sans-serif';ctx.fillText(l1,36,c.height/2+14)}tex.needsUpdate=true}
+function label(text,x,y,z,p,sc){const s=sprite(Math.max(260,text.length*22+70),80,sc||1.6);tag(s,text);s.position.set(x,y,z);s.userData.text=text;(p||R.scene).add(s);W.labels.push(s);return s}
+function noiseTex(cols,n,rep){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle=cols[0];x.fillRect(0,0,256,256);for(let i=0;i<n;i++){x.fillStyle=cols[1+(i%(cols.length-1))];x.fillRect(Math.random()*256,Math.random()*256,2,2)}const t=new TH.CanvasTexture(c);t.wrapS=t.wrapT=TH.RepeatWrapping;t.repeat.set(rep,rep);return t}
+
+function makeGalpon(i){
+ const g=new TH.Group();g.position.set(GX[i],0,GZ);R.scene.add(g);
+ const o={g};
+ const lit=new TH.Mesh(new TH.PlaneGeometry(9.7,39.7),M(0xd9b77a));lit.rotation.x=-Math.PI/2;lit.position.y=.08;lit.receiveShadow=true;g.add(lit);
+ const white=M(0xf1f0ea);
+ [-5,5].forEach(x=>{box(.15,1,40,white,x,.5,0,g);box(.15,.35,40,white,x,2.85,0,g);for(let z=-20;z<=20;z+=5)box(.15,3,.15,white,x,1.5,z,g)});
+ o.cur=[-5,5].map(x=>{const geo=new TH.BoxGeometry(.06,1.7,39.6);geo.translate(0,.85,0);const m=new TH.Mesh(geo,M(0xe5c13a,{side:TH.DoubleSide}));m.position.set(x+(x<0?.1:-.1),1,0);m.castShadow=true;g.add(m);return m});
+ const gable=(fans)=>{const s=new TH.Shape();s.moveTo(-5,0);s.lineTo(5,0);s.lineTo(5,3);s.lineTo(0,4.5);s.lineTo(-5,3);s.closePath();
+  const d=new TH.Path();d.moveTo(-1.3,.05);d.lineTo(1.3,.05);d.lineTo(1.3,2.5);d.lineTo(-1.3,2.5);d.closePath();s.holes.push(d);
+  const w=new TH.Path();w.moveTo(-.7,3);w.lineTo(.7,3);w.lineTo(.7,3.8);w.lineTo(-.7,3.8);w.closePath();s.holes.push(w);
+  if(fans)[-3,3].forEach(x=>{const h=new TH.Path();h.absarc(x,1.5,.8,0,Math.PI*2,false);s.holes.push(h)});
+  const m=new TH.Mesh(new TH.ExtrudeGeometry(s,{depth:.15,bevelEnabled:false}),white);m.castShadow=true;m.receiveShadow=true;return m};
+ const f=gable(false);f.position.z=19.85;g.add(f);const b=gable(true);b.position.z=-20;g.add(b);
+ o.fans=[-3,3].map(x=>{const ring=new TH.Mesh(new TH.TorusGeometry(.8,.08,8,24),M(0x6b737c));ring.position.set(x,1.5,-20.05);g.add(ring);
+  const bl=new TH.Group();bl.position.set(x,1.5,-20.05);g.add(bl);for(let k=0;k<4;k++){const p=new TH.Mesh(new TH.BoxGeometry(.18,.7,.03),M(0x4c535b));p.position.y=.35;const h=new TH.Group();h.rotation.z=k*Math.PI/2;h.add(p);bl.add(h)}return bl});
+ const roof=new TH.Group();g.add(roof);o.roof=roof;
+ [-1,1].forEach(sd=>{const m=box(5.5,.08,41,0xa7b0b8,sd*2.5,3.8,0,roof,{metalness:.3});m.rotation.z=-sd*Math.atan2(1.5,5)});
+ // comedero y silo
+ box(.4,.16,34,0x8f969c,2.5,.2,-3,g);
+ o.feed=box(.3,.12,33.6,0xd4a443,2.5,.3,-3,g);
+ cyl(.07,.07,34,0x9aa1a8,2.5,2.3,-3,g).rotation.x=Math.PI/2;
+ for(let z=-18;z<=12;z+=6)cyl(.04,.04,2,0x9aa1a8,2.5,1.3,z,g);
+ cyl(.08,.08,6.5,0x9aa1a8,2.5,2.3,17,g).rotation.x=Math.PI/2;
+ const silo=new TH.Mesh(new TH.CylinderGeometry(1.1,1.1,3,20,1,true),new TH.MeshStandardMaterial({color:0xcfd6dc,transparent:true,opacity:.4,side:TH.DoubleSide,metalness:.4}));silo.position.set(2.5,4,22.5);g.add(silo);
+ cyl(1.15,.2,1.2,0xb9c1c8,2.5,1.9,22.5,g);cyl(1.2,.6,.6,0xb9c1c8,2.5,5.8,22.5,g);
+ [[-.8,-.8],[.8,-.8],[-.8,.8],[.8,.8]].forEach(([a,c])=>cyl(.06,.06,2.5,0x6b737c,2.5+a,1.25,22.5+c,g));
+ const fg=new TH.CylinderGeometry(1.02,1.02,1,20);fg.translate(0,.5,0);o.silo=new TH.Mesh(fg,M(0xc79a3a));o.silo.position.set(2.5,2.55,22.5);g.add(o.silo);
+ cyl(.06,.06,1.8,0x9aa1a8,2.5,2.3,20.7,g);
+ box(.5,.35,.4,0x2d64c8,2.5,1.15,22.5,g);
+ o.arm=box(.5,.06,.06,0x222222,2.5,.95,22.75,g);
+ o.grain=[];for(let k=0;k<6;k++){const s=new TH.Mesh(new TH.SphereGeometry(.09,6,4),M(0xd4a443,{emissive:0x553300}));s.visible=false;g.add(s);o.grain.push(s)}
+ // criadoras
+ o.heat=[-10,6].map(z=>{cyl(.03,.03,1.6,0x555555,-2,2.6,z,g);const d=new TH.Mesh(new TH.SphereGeometry(.8,16,8,0,Math.PI*2,0,Math.PI/2),M(0x7b7f86,{side:TH.DoubleSide}));d.position.set(-2,1.4,z);d.castShadow=true;g.add(d);
+  const core=new TH.Mesh(new TH.SphereGeometry(.25,10,8),new TH.MeshStandardMaterial({color:0x552200,emissive:0xff5a1a,emissiveIntensity:0}));core.position.set(-2,1.35,z);g.add(core);
+  const gl=new TH.Mesh(new TH.CircleGeometry(2.6,24),new TH.MeshBasicMaterial({color:0xff7a2a,transparent:true,opacity:0,blending:TH.AdditiveBlending,depthWrite:false}));gl.rotation.x=-Math.PI/2;gl.position.set(-2,.12,z);g.add(gl);return{core,gl,x:-2,z}});
+ // luces
+ o.lampM=new TH.MeshStandardMaterial({color:0xdddddd,emissive:0xfff3c4,emissiveIntensity:0});
+ for(let z=-15;z<=15;z+=10){const l=new TH.Mesh(new TH.BoxGeometry(.15,.08,2.4),o.lampM);l.position.set(0,3.3,z);g.add(l)}
+ o.light=new TH.PointLight(0xfff1c8,0,34,1.6);o.light.position.set(0,3.2,-3);g.add(o.light);
+ // sensores
+ box(.06,1.6,.06,0x777777,-4.6,.8,-3,g);
+ o.led=[box(.18,.26,.1,0xffffff,-4.55,1.4,-3,g),box(.18,.18,.12,0x8a3ab8,-4.55,.45,3,g)];
+ o.ledM=new TH.MeshBasicMaterial({color:0x34d36a});o.led.forEach(l=>{const d=new TH.Mesh(new TH.SphereGeometry(.04,6,4),o.ledM);d.position.set(.1,.06,0);l.add(d)});
+ box(.3,.22,.12,0x1d6b45,-4.55,1.9,-6,g);
+ // etiquetas
+ o.tag=sprite(560,150,5.5);o.tag.position.set(0,10,2);g.add(o.tag);W.labels.push(o.tag);
+ o.parts=new TH.Group();g.add(o.parts);
+ [['DHT22 (temp. y humedad)',-4.6,2.4,-3],['MQ-137 (amoníaco)',-4.6,1.2,4],['Criadora',-2,2.6,6],['Extractores',0,3,-20.5],['Silo + servo',2.5,7.2,22.5],['Cortina',5,2.2,-12],['Comedero',2.5,1,-14],['ESP32',-4.6,2.8,-7]].forEach(a=>label(a[0],a[1],a[2],a[3],o.parts,1.5));
+ // selección
+ const pick=new TH.Mesh(new TH.BoxGeometry(10,5,47),new TH.MeshBasicMaterial({colorWrite:false,depthWrite:false}));pick.position.set(0,2.5,1.5);pick.userData={pick:'g',i};g.add(pick);R.picks.push(pick);
+ return o;
+}
+
+function person(color){
+ const p=new TH.Group();const sk=M(0xc58c5c);
+ const legs=[-.11,.11].map(x=>{const l=new TH.Group();l.position.set(x,.88,0);const m=cyl(.08,.07,.86,0x2f4b7c,0,-.43,0,l);p.add(l);return l});
+ box(.46,.6,.26,color,0,1.2,0,p);
+ const h=new TH.Mesh(new TH.SphereGeometry(.14,14,10),sk);h.position.y=1.66;h.castShadow=true;p.add(h);
+ cyl(.25,.25,.03,0x5a3b22,0,1.77,0,p,16);cyl(.13,.15,.16,0x5a3b22,0,1.86,0,p);
+ const arm=cyl(.05,.05,.5,color,-.27,1.2,0,p);
+ const ra=new TH.Group();ra.position.set(.27,1.42,0);p.add(ra);const fa=cyl(.05,.05,.5,color,0,-.18,.15,ra);fa.rotation.x=-1.1;
+ const ph=new TH.Mesh(new TH.BoxGeometry(.09,.16,.015),new TH.MeshStandardMaterial({color:0x111111,emissive:0x5ec8ff,emissiveIntensity:.9}));ph.position.set(-.12,.0,.4);ph.rotation.x=-.5;ra.add(ph);
+ p.userData={legs};return p;
+}
+
+function build(){
+ const cv=$('c3d');
+ const renderer=new TH.WebGLRenderer({canvas:cv,antialias:true});
+ renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));renderer.shadowMap.enabled=true;renderer.shadowMap.type=TH.PCFSoftShadowMap;
+ const scene=new TH.Scene();scene.fog=new TH.Fog(0x8ccbf0,160,480);
+ const cam=new TH.PerspectiveCamera(45,1.6,.3,900);cam.position.set(58,58,98);
+ const ctl=new TH.OrbitControls(cam,cv);ctl.target.set(0,0,0);ctl.enableDamping=true;ctl.maxPolarAngle=1.48;ctl.minDistance=4;ctl.maxDistance=260;
+ R={renderer,scene,cam,ctl,picks:[]};
+ const hemi=new TH.HemisphereLight(0xcfe8ff,0x6b5a3a,.6);scene.add(hemi);
+ const sunL=new TH.DirectionalLight(0xfff1d6,1.2);sunL.castShadow=true;sunL.shadow.mapSize.set(2048,2048);
+ Object.assign(sunL.shadow.camera,{left:-75,right:75,top:75,bottom:-75,near:10,far:400});sunL.shadow.bias=-.0006;scene.add(sunL,sunL.target);
+ Object.assign(R,{hemi,sunL});
+ // suelo
+ const gr=new TH.Mesh(new TH.PlaneGeometry(900,900),M(0x86a85a));gr.rotation.x=-Math.PI/2;gr.receiveShadow=true;scene.add(gr);
+ const grav=new TH.Mesh(new TH.PlaneGeometry(84,92),new TH.MeshStandardMaterial({map:noiseTex(['#bfae86','#6e6a4c','#3f5d32','#d8cfb6','#8a7a58'],9000,14),roughness:1}));grav.rotation.x=-Math.PI/2;grav.position.set(0,.03,-2);grav.receiveShadow=true;scene.add(grav);
+ const pathM=M(0xaab7be);
+ const path=(x0,x1,z0,z1)=>{const m=box(x1-x0,.1,z1-z0,pathM,(x0+x1)/2,.05,(z0+z1)/2);m.castShadow=false};
+ path(-40,40,24,28);path(-34,34,-32,-28);path(-2,2,28,48);
+ [-32,-16,0,16,32].forEach(x=>path(x-2,x+2,-32,24));
+ const road=box(200,.1,9,0x7f8b93,0,.05,52);road.castShadow=false;
+ for(let x=-96;x<100;x+=8)box(3.5,.02,.25,0xf3efe6,x,.11,52).castShadow=false;
+ // cultivos y campo solar atrás
+ const soil=box(40,.08,13,0x7a5a3a,-21,.04,-40);soil.castShadow=false;
+ for(let k=0;k<6;k++){const pts=[];for(let x=-40;x<=-2;x+=2)pts.push(new TH.Vector3(x,.2,-45.5+k*2.2+Math.sin(x*.25+k)*.6));const t=new TH.Mesh(new TH.TubeGeometry(new TH.CatmullRomCurve3(pts),60,.32,6),M(0x4e8a3a));t.castShadow=true;scene.add(t)}
+ label('Cultivos',-21,3.5,-40,null,2.2);
+ R.pvM=new TH.MeshStandardMaterial({color:0x1d3561,metalness:.4,roughness:.35,emissive:0x8fc8ff,emissiveIntensity:0});
+ for(let r=0;r<4;r++)for(let c=0;c<8;c++){const x=10+c*3.4,z=-45+r*3.3;const p=box(3.2,.06,1.6,R.pvM,x,1.1,z);p.rotation.x=-.25;box(.08,1,.08,0x777777,x,.5,z)}
+ label('Campo solar 32 × 450 W',22,5,-40,null,2.4);
+ // muro perimetral y portón
+ const wall=0xa0784e;
+ box(84,2.2,.4,wall,0,1.1,-48);box(.4,2.2,92,wall,-42,1.1,-2);box(.4,2.2,92,wall,42,1.1,-2);
+ box(39,2.2,.4,wall,-22.5,1.1,44);box(39,2.2,.4,wall,22.5,1.1,44);
+ box(.7,3,.7,0x8a6642,-3.2,1.5,44);box(.7,3,.7,0x8a6642,3.2,1.5,44);
+ box(2.4,2.6,2.4,0xd8c9ad,5,1.3,41.5);box(4.2,.15,3.2,0xa0784e,5.6,2.7,41.6);
+ label('Portón y caseta',5,5,41.5,null,1.8);
+ // árboles y cerros
+ const tree=(x,z,s)=>{cyl(.25*s,.3*s,2*s,0x6b4b2c,x,s,z);const c=new TH.Mesh(new TH.ConeGeometry(1.6*s,4*s,10),M(0x3e7a3e));c.position.set(x,3.6*s,z);c.castShadow=true;scene.add(c)};
+ [[-48,10],[-50,-20],[48,-10],[50,25],[-48,38],[46,-40],[-20,60],[25,62],[60,58],[-62,-46]].forEach(([x,z],k)=>tree(x,z,1+(k%3)*.25));
+ [[-160,-260,90],[0,-300,120],[170,-250,100],[-300,-120,80],[300,-160,90]].forEach(([x,z,h])=>{const m=new TH.Mesh(new TH.ConeGeometry(h*1.1,h,7),M(0x6f8a9b));m.position.set(x,h/2-2,z);scene.add(m)});
+ // galpones
+ for(let i=0;i<NG;i++){W.G.push(makeGalpon(i));label('Galpón '+(i+1),GX[i],1.6,27,null,2)}
+ const sb=new TH.LineSegments(new TH.EdgesGeometry(new TH.BoxGeometry(11.4,.2,49)),new TH.LineBasicMaterial({color:0xf0a81a}));sb.position.set(0,.2,1.8);R.selBox=sb;
+ // pollos
+ const bodyG=new TH.SphereGeometry(1,10,8),headG=new TH.SphereGeometry(1,8,6),combG=new TH.BoxGeometry(1,1,1);
+ const N=NG*BPG;
+ R.bBody=new TH.InstancedMesh(bodyG,M(0xfbf7ee,{roughness:1}),N);R.bBody.castShadow=true;
+ R.bHead=new TH.InstancedMesh(headG,M(0xfbf7ee,{roughness:1}),N);
+ R.bComb=new TH.InstancedMesh(combG,M(0xd9412b),N);
+ scene.add(R.bBody,R.bHead,R.bComb);
+ for(let gi=0;gi<NG;gi++)for(let k=0;k<BPG;k++){const hx=-4.2+Math.random()*8.4,hz=-19+Math.random()*32;W.birds.push({gi,k,x:hx,z:hz,hx,hz,fz:-19+Math.random()*32,fs:Math.random()<.5?-1:1,a:Math.random()*6.28,ph:Math.random()*6,hr:.6+Math.random()*1.8,ha:Math.random()*6.28,wait:0})}
+ // centro de datos
+ buildDC();
+ buildPower();
+ // granjero
+ R.farmer=person(0xb8322a);scene.add(R.farmer);R.farmer.position.set(0,0,40);
+ R.fTag=label('Granjero con la app',0,2.8,0,R.farmer,1.4);
+ R.route=[[0,40],[0,26],[-16,26],[-16,21],[-16,26],[16,26],[16,21],[16,26],[0,26],[-24,26],[-24,21],[-24,26],[-27,26],[-27,33]];R.ri=1;R.wait=0;
+ // cielo
+ const sg=new TH.BufferGeometry(),sp=[];for(let k=0;k<600;k++){const u=Math.random()*6.28,v=Math.random()*1.3+.1,r=420;sp.push(r*Math.cos(u)*Math.cos(v),r*Math.sin(v),r*Math.sin(u)*Math.cos(v))}
+ sg.setAttribute('position',new TH.Float32BufferAttribute(sp,3));R.stars=new TH.Points(sg,new TH.PointsMaterial({color:0xffffff,size:1.6,transparent:true,opacity:0,fog:false}));scene.add(R.stars);
+ R.sun=new TH.Group();const sm=new TH.Mesh(new TH.SphereGeometry(7,20,14),new TH.MeshBasicMaterial({color:0xffd23f,fog:false}));R.sun.add(sm);
+ const halo=new TH.Mesh(new TH.SphereGeometry(13,20,14),new TH.MeshBasicMaterial({color:0xffe27a,transparent:true,opacity:.3,fog:false}));R.sun.add(halo);
+ const hit=new TH.Mesh(new TH.SphereGeometry(22,8,6),new TH.MeshBasicMaterial({colorWrite:false,depthWrite:false}));R.sun.add(hit);R.sunHit=hit;scene.add(R.sun);
+ R.moon=new TH.Mesh(new TH.SphereGeometry(5,16,12),new TH.MeshBasicMaterial({color:0xf1efe3,fog:false}));scene.add(R.moon);
+ R.clouds=new TH.Group();const cm=new TH.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:.9,roughness:1});
+ for(let k=0;k<7;k++){const c=new TH.Group();for(let j=0;j<4;j++){const s=new TH.Mesh(new TH.SphereGeometry(5+Math.random()*4,10,8),cm);s.position.set(j*6-9,Math.random()*2,Math.random()*4);c.add(s)}c.position.set(-150+k*50,55+Math.random()*20,-120+Math.random()*160);R.clouds.add(c)}
+ R.cloudM=cm;scene.add(R.clouds);
+ // eventos
+ const ro=new ResizeObserver(()=>{const v=$('view');renderer.setSize(v.clientWidth,v.clientHeight,false);cam.aspect=v.clientWidth/v.clientHeight;cam.updateProjectionMatrix()});ro.observe($('view'));
+ ctl.addEventListener('start',()=>{if(!R.dragSun){R.tween=null;R.follow=false;setCam(null)}});
+ const ray=new TH.Raycaster(),ndc=new TH.Vector2();
+ const toN=e=>{const r=cv.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);return ndc};
+ let down=null;
+ cv.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];ray.setFromCamera(toN(e),cam);
+  if(R.sun.visible&&ray.intersectObject(R.sunHit).length){R.dragSun=true;ctl.enabled=false;cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'}});
+ cv.addEventListener('pointermove',e=>{
+  if(R.dragSun){const n=toN(e);let best=S.t,bd=1e9;const v=new TH.Vector3();for(let t=6;t<=18;t+=.05){sunPos(t,v);v.project(cam);const d=(v.x-n.x)**2+(v.y-n.y)**2;if(d<bd){bd=d;best=t}}S.t=best;S.lastMin=Math.round(S.t*60)%1440;syncUI();return}
+  ray.setFromCamera(toN(e),cam);cv.style.cursor=R.sun.visible&&ray.intersectObject(R.sunHit).length?'grab':''});
+ const end=e=>{if(R.dragSun){R.dragSun=false;ctl.enabled=true;cv.style.cursor=''}
+  else if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<6){ray.setFromCamera(toN(e),cam);const h=ray.intersectObjects(R.picks)[0];if(h){const u=h.object.userData;if(u.pick==='g'){select(u.i);setCam('galpon')}else if(u.pick==='dc')setCam('dc');else if(u.pick==='p')setCam('persona')}}
+  down=null};
+ cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+}
+
+function buildDC(){
+ const g=new TH.Group();g.position.set(-33,0,36);R.scene.add(g);R.dc=g;
+ const wl=M(0xeae6dc);
+ box(10.4,.2,7.4,0x9aa3a8,0,.1,0,g);
+ box(.25,3.4,7,wl,-5,1.8,0,g);box(10,3.4,.25,wl,0,1.8,-3.5,g);box(10,3.4,.25,wl,0,1.8,3.5,g);
+ box(.25,1,7,wl,5,.6,0,g);box(.25,.5,7,wl,5,3.25,0,g);
+ const gl=new TH.Mesh(new TH.PlaneGeometry(7,1.9),new TH.MeshStandardMaterial({color:0x9fd3ff,transparent:true,opacity:.22,side:TH.DoubleSide,metalness:.6,roughness:.1}));gl.rotation.y=Math.PI/2;gl.position.set(5,2.05,0);g.add(gl);
+ const roof=new TH.Group();g.add(roof);R.dcRoof=roof;box(10.6,.2,7.6,0x7d868c,0,3.6,0,roof);
+ // pantallas
+ const c=document.createElement('canvas');c.width=1024;c.height=340;R.dcCan=c;R.dcTex=new TH.CanvasTexture(c);R.dcTex.minFilter=TH.LinearFilter;
+ const scrM=new TH.MeshBasicMaterial({map:R.dcTex,toneMapped:false});
+ const wallS=new TH.Mesh(new TH.PlaneGeometry(6,2),scrM);wallS.rotation.y=Math.PI/2;wallS.position.set(-4.8,2.2,0);g.add(wallS);
+ box(1.2,.8,4,0x6b4b2c,0,.8,0,g);
+ [-1.2,0,1.2].forEach(z=>{const s=new TH.Mesh(new TH.PlaneGeometry(1.1,.62),scrM);s.rotation.y=Math.PI/2;s.position.set(-.1,1.65,z);g.add(s);box(.06,.62,1.14,0x222222,-.15,1.65,z,g);box(.05,.3,.05,0x333333,-.15,1.3,z,g)});
+ // rack, baterías
+ box(.9,2.2,.9,0x24282d,-4.2,1.2,-2.6,g);
+ R.dcLeds=[];for(let k=0;k<6;k++){const l=new TH.Mesh(new TH.BoxGeometry(.04,.05,.1),new TH.MeshBasicMaterial({color:k%2?0x34d36a:0x4fb3ff}));l.position.set(-3.73,.6+k*.3,-2.6+(k%3-1)*.2);g.add(l);R.dcLeds.push(l)}
+ for(let k=0;k<4;k++)box(.7,.5,1.1,0xf3f3f3,-4.3,.45+k*.52,2.5,g);
+ box(.25,.7,.5,0x2d64c8,-4.8,2,1.6,g);
+ // operador sentado
+ const op=person(0x2f6f9f);op.position.set(1.4,-.35,0);op.rotation.y=-Math.PI/2;op.userData.legs.forEach(l=>l.rotation.x=-1.4);g.add(op);
+ box(.6,.5,.6,0x333333,1.5,.3,0,g);
+ // antena y sensor de luz
+ cyl(.06,.06,4,0x888888,-4.5,5.6,-3,g);const an=new TH.Mesh(new TH.ConeGeometry(.25,.6,8),M(0xdddddd));an.position.set(-4.5,7.8,-3);g.add(an);
+ box(.3,.15,.3,0xf0a81a,4.6,3.8,3.1,g);
+ label('Centro de datos',0,7,0,g,2.6);label('Antena 4G',-4.5,8.8,-3,g,.9);label('BH1750 (luz)',4.6,4.8,3.1,g,.9);label('Baterías y servidor',-4,3.4,.5,g,.9);
+ const pick=new TH.Mesh(new TH.BoxGeometry(10.5,4,7.5),new TH.MeshBasicMaterial({colorWrite:false,depthWrite:false}));pick.position.y=2;pick.userData={pick:'dc'};g.add(pick);R.picks.push(pick);
+}
+
+
+function buildPower(){
+ R.lines=[];
+ const wood=M(0x6b4b2c),ins=M(0xdfe6ea);
+ const poleAt=(x,z,h,ang)=>{cyl(.18,.24,h,wood,x,h/2,z);const arm=box(2.4,.18,.18,wood,x,h-.5,z);arm.rotation.y=ang;
+  return[-1,0,1].map(k=>{const px=x+Math.cos(ang)*k*.95,pz=z-Math.sin(ang)*k*.95;cyl(.07,.09,.3,ins,px,h-.25,pz,null,8);return new TH.Vector3(px,h-.12,pz)})};
+ const line=(pts,col,flow,name,nc)=>{
+  const tops=pts.map((p,i)=>{const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)];const ang=Math.atan2(-(b[1]-a[1]),b[0]-a[0])+Math.PI/2;return poleAt(p[0],p[1],p[2]||7.5,ang)});
+  const wm=new TH.MeshStandardMaterial({color:0x222222,roughness:.6});const curves=[];
+  for(let i=0;i<tops.length-1;i++)for(let k=0;k<3;k++){if(nc===2&&k===1)continue;const A=tops[i][k],B=tops[i+1][k];const mid=A.clone().add(B).multiplyScalar(.5);mid.y-=A.distanceTo(B)*.035;
+   const cv=new TH.QuadraticBezierCurve3(A,mid,B);const t=new TH.Mesh(new TH.TubeGeometry(cv,14,.05,5),wm);R.scene.add(t);if(k===(nc===2?0:1))curves.push(cv)}
+  const pm=new TH.MeshBasicMaterial({color:flow,fog:false});const parts=[];
+  for(let j=0;j<curves.length*3;j++){const m=new TH.Mesh(new TH.SphereGeometry(.28,8,6),pm);m.userData.u=j/3;R.scene.add(m);parts.push(m)}
+  const L={curves,parts,wm,name};R.lines.push(L);return L};
+ // red eléctrica: llega desde afuera por el oeste, junto a la pista
+ R.gridLine=line([[-170,40],[-140,40],[-110,40],[-80,40],[-56,40],[-46,38.5],[-39.6,38.2,5.6]],0x222222,0x7fd7ff,'red',3);
+ cyl(.55,.55,1.3,0x8f989e,-56.6,6,40.4);label('Transformador',-56,9.2,40,null,1.3);
+ label('Red eléctrica (concesionaria)',-110,10,40,null,2);
+ // línea solar: del campo solar al centro de datos por el fondo y el lado oeste
+ box(1.4,1.6,.8,0xdfe3e6,7,.8,-33);label('Inversor solar',7,3.2,-33,null,1.3);
+ R.solarLine=line([[8,-33,6.5],[-6,-33.5,6.5],[-22,-33.5,6.5],[-38.5,-33.5,6.5],[-38.5,-14,6.5],[-38.5,6,6.5],[-38.5,22,6.5],[-39.6,33.6,5.6]],0x222222,0xffc21a,'solar',2);
+ label('Línea solar: energía de los paneles',-38.5,9.5,-4,null,1.8);
+ box(.25,1,1.6,0x2d64c8,-38.2,1.8,36);label('Tablero de energía',-40,4.4,36,null,1.1);
+}
+function flows(dt){
+ const on={red:S.grid&&S.gridW>1,solar:S.pv>5};const sp={red:Math.min(3,.6+S.gridW/3000),solar:Math.min(3,.5+S.pv/4000)};
+ R.lines.forEach(L=>{const n=L.curves.length;L.wm.color.setHex(L.name==='red'&&!S.grid?0xd9412b:0x222222);
+  L.parts.forEach(m=>{m.visible=on[L.name];if(!m.visible)return;m.userData.u=(m.userData.u+dt*sp[L.name])%n;const u=m.userData.u,i=Math.floor(u);L.curves[i].getPoint(u-i,m.position)})});
+}
+function sunPos(t,v){const th=Math.PI*(t-6)/12,Rr=210;return v.set(-Rr*Math.cos(th),Rr*.8*Math.sin(th)+4,-Rr*.3*Math.sin(th)-20)}
+const mix=(a,b,f)=>a.clone().lerp(b,Math.max(0,Math.min(1,f)));
+const CN=TH&&new TH.Color('#0b1530'),CD=TH&&new TH.Color('#f2a46b'),CS=TH&&new TH.Color('#8ccbf0'),CG=TH&&new TH.Color('#8a929b');
+let camMode='general';
+function setCam(m){camMode=m;document.querySelectorAll('#cams button').forEach(b=>b.classList.toggle('on',b.dataset.cam===m));
+ if(!R||!m)return;R.follow=m==='persona';
+ const gi=Math.max(0,S.sel);
+ const P={general:[[58,58,98],[0,0,0]],galpon:[[GX[gi]+13,13,GZ+28],[GX[gi],.5,GZ-2]],dc:[[-19,5,40],[-35,1.8,35.5]]}[m];
+ if(P)R.tween={p:new TH.Vector3(...P[0]),t:new TH.Vector3(...P[1])};
+}
+function select(i){S.sel=i;syncTabs();renderPhone();if(R){R.selBox.parent&&R.selBox.parent.remove(R.selBox);if(W.G[i])W.G[i].roof.parent.add(R.selBox);W.G.forEach((o,k)=>o.parts.visible=S.labels&&k===i)}}
+
+const v3=TH&&new TH.Vector3(),dm=TH&&new TH.Object3D();
+let last=performance.now(),acc=0,fr=0;
+function frame(now){
+ const dt=Math.min(.1,(now-last)/1000);last=now;fr++;
+ if(S.play){acc+=dt;while(acc>=.2){acc-=.2;for(let k=0;k<2*S.speed;k++)step();syncUI()}}
+ if(R)draw(dt,now/1000);
+ if(fr%8===0){renderPhone();renderDC()}
+ requestAnimationFrame(frame);
+}
+function draw(dt,ts){
+ const e=elev(S.t),day=S.t>=6&&S.t<=18;
+ let sky=e<=0?CN.clone():e<.15?mix(CN,CD,e/.15):mix(CD,CS,(e-.15)/.35);
+ sky=mix(sky,CG,S.cloud*.45*(e>0?1:.3));
+ R.scene.background=sky;R.scene.fog.color.copy(sky);$('view').style.background='#'+sky.getHexString();
+ sunPos(S.t,v3);R.sun.position.copy(v3);R.sun.visible=day;
+ sunPos(((S.t-18+24)%24)+6,v3);R.moon.position.copy(v3);R.moon.visible=!day;
+ if(day){sunPos(S.t,v3);R.sunL.position.copy(v3).multiplyScalar(.6);R.sunL.intensity=1.05*e*(1-.6*S.cloud);R.sunL.color.setHSL(.1,.6,.55+.25*e)}else{R.moon.getWorldPosition(v3);R.sunL.position.copy(v3).multiplyScalar(.5);R.sunL.intensity=.08}
+ R.hemi.intensity=.14+.42*e;
+ R.stars.material.opacity=e>0?0:(1-S.cloud)*.9;
+ R.cloudM.opacity=S.cloud*.95;R.clouds.visible=S.cloud>.02;R.clouds.position.x=(ts*1.5)%60;
+ R.pvM.emissiveIntensity=irr()/1000*.35;
+ const T=ts;
+ S.G.forEach((g,i)=>{const o=W.G[i];
+  o.cur.forEach(c=>{c.scale.y=Math.max(.02,1-g.cur)});
+  o.fans.forEach(f=>{if(g.fan)f.rotation.z+=dt*14});
+  o.heat.forEach(h=>{const fl=g.heat?.75+.2*Math.sin(T*6):0;h.core.material.emissiveIntensity=fl*2;h.gl.material.opacity=fl*.55});
+  o.lampM.emissiveIntensity=g.lamp?1.4:0;o.light.intensity=g.lamp?1.3:0;
+  o.feed.scale.y=Math.max(.05,g.trough/100);o.feed.visible=g.trough>1;
+  o.silo.scale.y=Math.max(.01,g.hop/SILO)*2.9;
+  o.arm.rotation.x=g.feeding>0?-1.2:0;
+  o.grain.forEach((s,k)=>{s.visible=g.feeding>0;s.position.set(2.5,2.3,20-((T*6+k*1.2)%7))});
+  o.ledM.color.setHex(Math.floor(T*2)%2?0x34d36a:0x0d3d1d);
+  o.roof.visible=S.roofs;
+ });
+ R.dcRoof.visible=S.roofs;
+ R.dcLeds.forEach((l,k)=>l.visible=Math.sin(T*5+k*1.7)>-.3);
+ birds(dt,T);
+ flows(dt);
+ farmer(dt,T);
+ if(R.tween){R.cam.position.lerp(R.tween.p,.06);R.ctl.target.lerp(R.tween.t,.06);if(R.cam.position.distanceTo(R.tween.p)<.3)R.tween=null}
+ if(R.follow){const f=R.farmer,a=f.rotation.y;const want=new TH.Vector3(f.position.x-Math.sin(a)*5,3.2,f.position.z-Math.cos(a)*5);R.cam.position.lerp(want,.05);R.ctl.target.lerp(new TH.Vector3(f.position.x,1.4,f.position.z),.1)}
+ W.labels.forEach(l=>{l.getWorldPosition(v3);const f=Math.min(1,Math.max(.3,v3.distanceTo(R.cam.position)/55));l.scale.set(l.userData.bs.x*f,l.userData.bs.y*f,1)});
+ R.fTag.visible=S.labels&&!R.follow;
+ R.ctl.update();
+ R.renderer.render(R.scene,R.cam);
+}
+function birds(dt,T){
+ const mv=S.play?1:.3;
+ W.birds.forEach((b,idx)=>{
+  const g=S.G[b.gi],o=W.G[b.gi],Tg=target(g.age);
+  const cold=g.Tin<Tg-2,eat=g.trough>8&&b.k%3!==0;
+  let tx=b.hx,tz=b.hz;
+  if(cold){const h=o.heat[b.k%2];tx=h.x+Math.cos(b.ha)*b.hr;tz=h.z+Math.sin(b.ha)*b.hr}
+  else if(eat){tx=2.5+b.fs*(.45+(b.k%4)*.12);tz=b.fz}
+  const dx=tx-b.x,dz=tz-b.z,d=Math.hypot(dx,dz);
+  let peck=0;
+  if(d>.15){const sp=Math.min(d,1.6*dt*mv);b.x+=dx/d*sp;b.z+=dz/d*sp;b.a=Math.atan2(dx,dz)}
+  else{if(eat&&!cold){b.a=b.fs<0?Math.PI/2:-Math.PI/2;peck=Math.max(0,Math.sin(T*8+b.ph))}
+   else if(S.play&&Math.random()<.004){b.hx=Math.max(-4.2,Math.min(4.2,b.hx+(Math.random()-.5)*3));b.hz=Math.max(-19,Math.min(13,b.hz+(Math.random()-.5)*4));b.ha+=Math.random()}}
+  const s=.45+g.age/45*.75,wx=GX[b.gi]+b.x,wz=GZ+b.z,ca=Math.cos(b.a),sa=Math.sin(b.a);
+  dm.position.set(wx,.2*s+.08,wz);dm.rotation.set(0,b.a,0);dm.scale.set(.2*s,.19*s,.3*s);dm.updateMatrix();R.bBody.setMatrixAt(idx,dm.matrix);
+  const hy=.45*s-peck*.25*s,hf=.27*s+peck*.06*s;
+  dm.position.set(wx+sa*hf,hy+.08,wz+ca*hf);dm.scale.set(.12*s,.12*s,.12*s);dm.updateMatrix();R.bHead.setMatrixAt(idx,dm.matrix);
+  dm.position.y+=.12*s;dm.scale.set(.035*s,.08*s,.1*s);dm.updateMatrix();R.bComb.setMatrixAt(idx,dm.matrix);
+ });
+ R.bBody.instanceMatrix.needsUpdate=R.bHead.instanceMatrix.needsUpdate=R.bComb.instanceMatrix.needsUpdate=true;
+}
+function farmer(dt,T){
+ const f=R.farmer,tg=R.route[R.ri];
+ const dx=tg[0]-f.position.x,dz=tg[1]-f.position.z,d=Math.hypot(dx,dz);
+ if(R.wait>0){R.wait-=dt;f.userData.legs.forEach(l=>l.rotation.x*=.8);return}
+ if(d<.1){R.ri=(R.ri+1)%R.route.length;if(Math.abs(tg[1]-21)<.1||Math.abs(tg[1]-33)<.1)R.wait=3;return}
+ const sp=Math.min(d,1.5*dt);f.position.x+=dx/d*sp;f.position.z+=dz/d*sp;
+ const ta=Math.atan2(dx,dz);let da=ta-f.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));f.rotation.y+=da*Math.min(1,dt*6);
+ const sw=Math.sin(T*7)*.5;f.userData.legs[0].rotation.x=sw;f.userData.legs[1].rotation.x=-sw;
+}
+function renderDC(){
+ if(!R)return;const c=R.dcCan,x=c.getContext('2d');
+ x.fillStyle='#0f151c';x.fillRect(0,0,c.width,c.height);
+ x.fillStyle='#f0a81a';x.font='700 30px Archivo,sans-serif';x.fillText('ECOGALPON · Centro de datos',24,44);
+ x.fillStyle='#d5dbe1';x.font='600 28px Archivo,sans-serif';x.textAlign='right';x.fillText(fmt(S.t)+'  '+(S.grid?'Red OK':'CORTE · batería'),1000,44);x.textAlign='left';
+ S.G.forEach((g,i)=>{const X=24+i*250,st=status(g);
+  x.fillStyle='#1c2530';rr(x,X,66,230,200,14);x.fill();x.fillStyle=st[2];x.fillRect(X,66,230,8);
+  x.fillStyle='#aab4bf';x.font='600 24px Archivo,sans-serif';x.fillText('Galpón '+(i+1)+' · '+g.age+' d',X+14,106);
+  x.fillStyle='#fff';x.font='800 56px Archivo,sans-serif';x.fillText(g.Tin.toFixed(1)+'°',X+14,170);
+  x.font='600 24px Archivo,sans-serif';x.fillStyle=g.nh3>20?'#ff7a66':'#d5dbe1';x.fillText('NH₃ '+g.nh3.toFixed(0)+' ppm',X+14,210);
+  x.fillStyle='#d5dbe1';x.fillText((g.heat?'Criad. ':'')+(g.fan?'Extr. ':'')+(g.feeding?'Comida':''),X+14,248)});
+ x.fillStyle='#d5dbe1';x.font='600 26px Archivo,sans-serif';
+ x.fillText('Solar '+(S.pv/1000).toFixed(1)+' kW   Batería '+Math.round(S.soc*100)+' %   Consumo '+(S.load/1000).toFixed(1)+' kW   Luz '+luxOut().toLocaleString('es-PE')+' lx',24,312);
+ R.dcTex.needsUpdate=true;
+ if(fr%32===0)S.G.forEach((g,i)=>{const st=status(g);tag(W.G[i].tag,'Galpón '+(i+1)+' · '+g.Tin.toFixed(1)+' °C',st[0]+' · NH₃ '+g.nh3.toFixed(0)+' ppm',st[2])});
+}
+
+/* ---------- celular ---------- */
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function logHTML(list){return list.slice(0,10).map(l=>'<div><span class="k">'+l.h+'</span><span'+(l.a?' class="a"':'')+'>'+esc(l.text)+'</span></div>').join('')||'<div class="k">Sin eventos</div>'}
+function energyCard(){return '<div class="card"><div class="k">Energía de la granja</div><div class="g2" style="margin-top:4px"><div><div class="kv">'+(S.pv/1000).toFixed(1)+' kW</div><div class="k">generación solar</div></div><div><div class="kv">'+Math.round(S.soc*100)+' %</div><div class="k">baterías</div></div></div><div class="bar"><i style="width:'+S.soc*100+'%;background:'+(S.soc>.5?'var(--ok)':S.soc>.25?'var(--warn)':'var(--bad)')+'"></i></div><div class="k" style="margin-top:6px">'+(S.grid?'Red: con energía'+(S.gridW>1?' · aporta '+(S.gridW/1000).toFixed(1)+' kW':''):'Red: CORTE · usando baterías')+' · consumo '+(S.load/1000).toFixed(1)+' kW · solar hoy '+S.kwh.toFixed(1)+' kWh</div></div>'}
+function renderPhone(){
+ $('pClock').textContent=fmt(S.t);
+ $('pDot').style.background=S.grid?'var(--ok)':'var(--bad)';
+ $('pConn').textContent='Granja · '+(S.grid?'en línea':'en línea con baterías');
+ let h='';
+ if(S.sel<0){
+  const al=S.G.filter(g=>Math.abs(g.Tin-target(g.age))>2||g.nh3>20).length;
+  h+='<div class="card"><div class="k">'+NG+' galpones · '+(S.n*NG).toLocaleString('es-PE')+' pollos</div><div class="kv" style="color:'+(al?'var(--warn)':'var(--ok)')+'">'+(al?al+' galpón(es) requieren atención':'Todo en orden')+'</div></div>';
+  h+='<div class="card">'+S.G.map((g,i)=>{const st=status(g);return '<div class="grow" data-g="'+i+'"><b>G'+(i+1)+'</b><span>'+g.Tin.toFixed(1)+' °C · NH₃ '+g.nh3.toFixed(0)+' ppm<br><span class="k">'+g.age+' días · '+[g.heat&&'criadoras',g.fan&&'extractores',g.feeding&&'comiendo',g.lamp&&'luces'].filter(Boolean).join(', ')+'</span></span><span class="pill" style="background:'+st[1]+'">'+st[0]+'</span></div>'}).join('')+'</div>';
+  h+='<div class="g2"><div class="card"><div class="k">Luz exterior</div><div class="kv">'+luxOut().toLocaleString('es-PE')+' lx</div><div class="k">sensor BH1750</div></div><div class="card"><div class="k">Temp. exterior</div><div class="kv">'+tout().toFixed(1)+' °C</div><div class="k">'+ZONES[S.zone].n+'</div></div></div>';
+  h+=energyCard();
+  h+='<div class="card"><div class="k" style="margin-bottom:6px">Historial</div><div class="log">'+logHTML(S.log)+'</div></div>';
+ }else{
+  const i=S.sel,g=S.G[i],T=target(g.age),st=status(g),ns=nh3s(g.nh3);
+  const nm=S.t*60,nxt=FEED_H.map(x=>x*60).find(m=>m>nm)??FEED_H[0]*60+1440;
+  h+='<div class="card"><div class="k">Galpón '+(i+1)+' · temperatura interior</div><div class="big"><div class="v">'+g.Tin.toFixed(1)+' °C</div><span class="pill" style="background:'+st[1]+'">'+st[0]+'</span></div><div class="k" style="margin-top:6px">Objetivo '+T.toFixed(0)+' °C para pollos de '+g.age+' días · '+S.n.toLocaleString('es-PE')+' aves</div></div>';
+  h+='<div class="g2"><div class="card"><div class="k">Amoníaco NH₃</div><div class="kv">'+g.nh3.toFixed(1)+' ppm</div><div class="bar"><i style="width:'+Math.min(100,g.nh3/40*100)+'%;background:'+ns[1]+'"></i></div><div class="k">'+ns[0]+'</div></div>';
+  h+='<div class="card"><div class="k">Humedad</div><div class="kv">'+Math.round(g.RH)+' %</div><div class="bar"><i style="width:'+g.RH+'%;background:var(--sky)"></i></div><div class="k">ideal 50–70 %</div></div>';
+  h+='<div class="card"><div class="k">Luz interior</div><div class="kv">'+Math.round(luxIn(g))+' lx</div><div class="k">afuera '+luxOut().toLocaleString('es-PE')+' lx</div></div>';
+  h+='<div class="card"><div class="k">Temp. exterior</div><div class="kv">'+tout().toFixed(1)+' °C</div><div class="k">'+ZONES[S.zone].n+'</div></div></div>';
+  const acts=[['Criadoras',g.heat,'Encendidas','Apagadas','heat'],['Extractores',g.fan,'Encendidos','Apagados','fan'],['Cortinas',g.cur>.05,g.cur>.95?'Abiertas':Math.round(g.cur*100)+' % abiertas','Cerradas','cur'],['Luces LED',g.lamp,'Encendidas','Apagadas','lamp'],['Servo del silo',g.feeding>0,'Dispensando','Cerrado','']];
+  h+='<div class="card"><div class="k" style="margin-bottom:4px">Equipos (lo que hace el galpón ahora)</div>'+acts.map(a=>'<div class="act"><span>'+a[0]+(a[4]&&g.mode[a[4]]!=='auto'?' <span class="k">(manual)</span>':'')+'</span><span class="st" style="color:'+(a[1]?'var(--ok)':'var(--mute)')+'">'+(a[1]?a[2]:a[3])+'</span></div>').join('')+'</div>';
+  h+='<div class="card"><div class="k">Alimentación</div><div class="kv">Silo '+Math.round(g.hop).toLocaleString('es-PE')+' kg</div><div class="bar"><i style="width:'+g.hop/SILO*100+'%;background:var(--acc)"></i></div><div class="k">Comedero '+Math.round(g.trough)+' % · próxima comida '+fmt(nxt/60)+' · '+Math.round(daily(g))+' kg/día</div></div>';
+  h+='<div class="card"><div class="k" style="margin-bottom:6px">Historial del galpón '+(i+1)+'</div><div class="log">'+logHTML(S.log.filter(l=>l.g===i||l.g<0))+'</div></div>';
+ }
+ const f=$('pFeed'),top=f.scrollTop;f.innerHTML=h;f.scrollTop=top;
+ renderCentro();
+}
+/* ---------- panel del centro de datos ---------- */
+function buildCentro(){
+ $('gcards').innerHTML=S.G.map((g,i)=>'<div class="gc" id="gc'+i+'"><h3><span>Galpón '+(i+1)+'</span><span id="gcT'+i+'"></span></h3>'+
+  '<div class="row"><span>Edad del lote</span><span id="gcA'+i+'"></span></div><input type="range" id="age'+i+'" min="1" max="45" step="1" aria-label="Edad del lote galpón '+(i+1)+'">'+
+  '<div class="row"><span>Objetivo</span><b id="gcO'+i+'"></b></div><div class="row"><span>Amoníaco</span><b id="gcN'+i+'"></b></div><div class="row"><span>Humedad</span><b id="gcH'+i+'"></b></div><div class="row"><span>Silo</span><b id="gcS'+i+'"></b></div>'+
+  EQ.map(([k,n])=>'<div class="eq"><span>'+n+' <span id="gcE'+i+k+'"></span></span><div class="seg">'+MODES.map(([m,l])=>'<button data-g="'+i+'" data-k="'+k+'" data-m="'+m+'">'+l+'</button>').join('')+'</div></div>').join('')+
+  '<div class="btns" style="margin-top:8px"><button data-feed="'+i+'">Dar comida</button><button data-fill="'+i+'">Llenar silo</button><button data-see="'+i+'">Ver en 3D</button></div></div>').join('');
+ S.G.forEach((g,i)=>{$('age'+i).value=g.age;$('age'+i).addEventListener('input',e=>{S.G[i].age=+e.target.value;renderCentro()})});
+ $('gcards').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.m){const g=S.G[+d.g];g.mode[d.k]=d.m;log(gn(+d.g)+EQ.find(q=>q[0]===d.k)[1].toLowerCase()+' en '+(d.m==='auto'?'automático':d.m==='on'?'manual: encendido':'manual: apagado'),0,+d.g)}
+  if(d.feed)startFeed(+d.feed,true);
+  if(d.fill){S.G[+d.fill].hop=SILO;log(gn(+d.fill)+'silo llenado',0,+d.fill)}
+  if(d.see){select(+d.see);setCam('galpon');$('view').scrollIntoView({behavior:'smooth',block:'center'})}
+  renderPhone()});
+}
+function renderCentro(){
+ const al=S.G.reduce((a,g)=>a+(Math.abs(g.Tin-target(g.age))>2||g.nh3>20?1:0),0);
+ $('sum').innerHTML=[['Generación solar',(S.pv/1000).toFixed(1)+' kW'],['Baterías',Math.round(S.soc*100)+' %'],['Red eléctrica',S.grid?'Con energía':'Corte'],['Consumo',(S.load/1000).toFixed(1)+' kW'],['Solar hoy',S.kwh.toFixed(1)+' kWh'],['Galpones en alerta',al+' de '+NG]].map(a=>'<div><span>'+a[0]+'</span><b>'+a[1]+'</b></div>').join('');
+ S.G.forEach((g,i)=>{const st=status(g);$('gc'+i).style.borderTopColor=st[2];
+  $('gcT'+i).textContent=g.Tin.toFixed(1)+' °C · '+st[0];$('gcA'+i).textContent=g.age+' días';if(document.activeElement!==$('age'+i))$('age'+i).value=g.age;
+  $('gcO'+i).textContent=target(g.age).toFixed(0)+' °C';$('gcN'+i).textContent=g.nh3.toFixed(1)+' ppm';$('gcH'+i).textContent=Math.round(g.RH)+' %';$('gcS'+i).textContent=Math.round(g.hop).toLocaleString('es-PE')+' kg';
+  EQ.forEach(([k])=>{const on=k==='cur'?g.cur>.05:g[k];const el=$('gcE'+i+k);el.textContent=on?'· activo':'· apagado';el.className=on?'st-on':'st-off';
+   document.querySelectorAll('#gc'+i+' button[data-k="'+k+'"]').forEach(b=>b.classList.toggle('on',b.dataset.m===g.mode[k]))})});
+}
+function syncTabs(){document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',+b.dataset.t===S.sel))}
+function syncUI(){
+ $('hora').value=S.t;$('horaV').textContent=fmt(S.t);$('clock').textContent=fmt(S.t);$('luxlbl').textContent='Luz: '+luxOut().toLocaleString('es-PE')+' lux';
+ $('zona').value=S.zone;$('nube').value=S.cloud;$('nubeV').textContent=Math.round(S.cloud*100)+' %';
+ $('aves').value=S.n;$('avesV').textContent=S.n.toLocaleString('es-PE');
+ $('play').textContent=S.play?'Pausar':'Reanudar';$('play').className=S.play?'on':'';
+ $('spd').textContent='Velocidad '+S.speed+'×';
+ $('corte').textContent=S.grid?'Simular corte de luz':'Restablecer la red';$('corte').className=S.grid?'':'cut';
+ $('techos').textContent=S.roofs?'Quitar techos':'Mostrar techos';$('techos').className=S.roofs?'on':'';
+ $('etiq').className=S.labels?'on':'';
+}
+function bind(){
+ $('hora').addEventListener('input',e=>{S.t=+e.target.value;S.lastMin=Math.round(S.t*60)%1440;syncUI()});
+ $('play').addEventListener('click',()=>{S.play=!S.play;syncUI()});
+ $('spd').addEventListener('click',()=>{S.speed=S.speed===1?5:S.speed===5?20:1;syncUI()});
+ $('zona').addEventListener('change',e=>{S.zone=e.target.value;log('Zona cambiada a '+ZONES[S.zone].n);syncUI()});
+ $('nube').addEventListener('input',e=>{S.cloud=+e.target.value;syncUI()});
+ $('aves').addEventListener('input',e=>{S.n=+e.target.value;syncUI()});
+ $('corte').addEventListener('click',()=>{S.grid=!S.grid;log(S.grid?'Red restablecida tras '+S.outMin+' min con baterías':'Corte de luz: la granja sigue con baterías y sol',!S.grid);S.outMin=0;syncUI()});
+ $('techos').addEventListener('click',()=>{S.roofs=!S.roofs;syncUI()});
+ $('etiq').addEventListener('click',()=>{S.labels=!S.labels;applyLabels();syncUI()});
+ $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)select(+b.dataset.t)});
+ $('pFeed').addEventListener('click',e=>{const r=e.target.closest('.grow');if(r){select(+r.dataset.g);setCam('galpon')}});
+ $('cams').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.cam==='galpon'&&S.sel<0)select(0);setCam(b.dataset.cam)});
+}
+function applyLabels(){if(!R)return;W.labels.forEach(l=>{if(!l.parent||!W.G.some(o=>o.parts===l.parent))l.visible=S.labels});W.G.forEach((o,k)=>{o.parts.visible=S.labels&&k===S.sel;o.tag.visible=S.labels})}
+
+function start(d){
+ S=Object.assign(fresh(),d&&d.G?d:{});
+ try{if(!TH)throw 0;build()}catch(err){R=null;$('nogl').style.display='grid';console.error(err)}
+ if(!S.log.length)log('Sistema iniciado: 4 galpones conectados al centro de datos');
+ buildCentro();bind();syncUI();syncTabs();select(S.sel);applyLabels();renderPhone();
+ if(R){renderDC();setCam('general');R.cam.position.copy(R.tween.p);R.ctl.target.copy(R.tween.t);R.tween=null}
+ if(document.fonts)document.fonts.ready.then(()=>{if(R){renderDC();W.labels.forEach(l=>l.userData.text&&tag(l,l.userData.text))}});
+ requestAnimationFrame(frame);
+ window.claude?.hot?.snapshot?.(()=>S);
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
