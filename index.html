@@ -106,6 +106,8 @@ td:first-child{font-weight:700}
 .rules div{border-top:4px solid var(--acc);background:var(--panel);border-radius:0 0 12px 12px;padding:12px 14px}
 .rules b{display:block;margin-bottom:4px}
 footer{padding:30px 0 40px;color:var(--mute);font-size:14px}
+body.fondo .wrap{max-width:none;padding:0}body.fondo header,body.fondo .ctrl,body.fondo .note,body.fondo .phone,body.fondo section,body.fondo footer,body.fondo .cams,body.fondo .ov{display:none}
+body.fondo .main{display:block}body.fondo .view{position:fixed;inset:0;height:100vh;min-height:0;border-radius:0}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 @media(max-width:600px){.view{height:62vh}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:400;color:var(--mute)}.stack td:empty{display:none}}
 </style>
@@ -705,13 +707,16 @@ function bind(){
 }
 function applyLabels(){if(!R)return;W.labels.forEach(l=>{if(!l.parent||!W.G.some(o=>o.parts===l.parent))l.visible=S.labels});W.G.forEach((o,k)=>{o.parts.visible=S.labels&&k===S.sel;o.tag.visible=S.labels})}
 
+const FONDO=location.hash==='#fondo';
 function start(d){
- S=Object.assign(fresh(),d&&d.G?d:{});
+ S=Object.assign(fresh(),!FONDO&&d&&d.G?d:{});if(FONDO)document.body.classList.add('fondo');
  try{if(!TH)throw 0;build()}catch(err){R=null;$('nogl').style.display='grid';console.error(err)}
  if(!S.log.length)log('Sistema iniciado: 4 galpones conectados al centro de datos');
  buildCentro();bind();syncUI();syncTabs();select(S.sel);applyLabels();renderPhone();
  if(R){renderDC();setCam('general');R.cam.position.copy(R.tween.p);R.ctl.target.copy(R.tween.t);R.tween=null}
  if(document.fonts)document.fonts.ready.then(()=>{if(R){renderDC();W.labels.forEach(l=>l.userData.text&&tag(l,l.userData.text))}});
+ if(FONDO&&R){S.labels=false;applyLabels();R.ctl.autoRotate=true;R.ctl.autoRotateSpeed=.35;
+  addEventListener('message',e=>{if(e.origin!==location.origin)return;const d=e.data||{};if(typeof d.t==='number'){S.t=d.t;S.lastMin=Math.round(S.t*60)%1440}if(typeof d.grid==='boolean')S.grid=d.grid;if(typeof d.speed==='number')S.speed=d.speed;if(typeof d.play==='boolean')S.play=d.play;if(d.cam){if(d.cam==='galpon')select(typeof d.g==='number'?d.g:1);setCam(d.cam)}syncUI()})}
  requestAnimationFrame(frame);
  window.claude?.hot?.snapshot?.(()=>S);
 }
