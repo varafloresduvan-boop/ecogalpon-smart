@@ -4,6 +4,7 @@
   - Los sensores se SIMULAN dentro del ESP32 (temperatura, humedad, amoníaco, luz).
   - Los equipos (criadoras, extractores, servo de comida, red, solar, alertas, luces)
     se muestran con diodos LED.
+  - Portal cautivo: al conectarse a la red, el celular abre la app solo.
   - El ESP32 crea su propia red WiFi "ECOGALPON-SMART". Conecta el celular a esa red
     y abre http://192.168.4.1 para ver y controlar la granja.
   - Opcional: una fotorresistencia (LDR) en D34 mide la luz real (mueve una linterna
@@ -15,6 +16,7 @@
 
 #include <WiFi.h>
 #include <WebServer.h>
+#include <DNSServer.h>
 
 // ---------------- Configuración ----------------
 const char* AP_SSID = "ECOGALPON-SMART";   // red WiFi que crea el ESP32
@@ -60,6 +62,7 @@ unsigned long ultimoPaso = 0;
 int   ultimoMinuto = -1;
 
 WebServer server(80);
+DNSServer dns;   // portal cautivo: cualquier dirección lleva a la app
 
 float objetivo(int edad) { float t = 32 - 0.27 * (edad - 1); return t < 21 ? 21 : t; }
 float tempExterior() { return 2 + 18 * (0.5 + 0.5 * cos(2 * PI * (hora - 14) / 24)); } // sierra
@@ -253,10 +256,17 @@ void setup() {
   server.on("/", enviarPagina);
   server.on("/api", enviarEstado);
   server.on("/cmd", recibirComando);
+  // Portal cautivo: el celular abre la app solo al conectarse a la red
+  server.onNotFound([]() {
+    server.sendHeader("Location", "http://192.168.4.1/", true);
+    server.send(302, "text/plain", "");
+  });
+  dns.start(53, "*", WiFi.softAPIP());
   server.begin();
 }
 
 void loop() {
+  dns.processNextRequest();
   server.handleClient();
   if (millis() - ultimoPaso >= 1000) {          // cada segundo real
     ultimoPaso = millis();
