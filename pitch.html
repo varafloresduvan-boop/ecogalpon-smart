@@ -29,7 +29,7 @@ h2{font-size:clamp(44px,8vw,128px)}
 .amp{display:block;font-size:.5em;color:#f0a81a;font-weight:800;margin:.25em 0}
 .team{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(10px,2vw,28px);margin-top:4vh;max-width:1100px}
 .team div{text-align:center}
-.ph{aspect-ratio:1;border-radius:50%;border:3px dashed rgba(255,255,255,.6);display:grid;place-items:center;font-size:clamp(12px,1.2vw,16px);color:#c9d2db;background:rgba(255,255,255,.08);overflow:hidden}
+.ph{aspect-ratio:1;border-radius:50%;border:3px solid #f0a81a;display:grid;place-items:center;font-size:clamp(12px,1.2vw,16px);color:#c9d2db;background:rgba(255,255,255,.08);overflow:hidden}
 .ph img{width:100%;height:100%;object-fit:cover}
 .team b{display:block;margin-top:10px;font-size:clamp(14px,1.5vw,20px)}
 .ask{display:inline-block;margin-top:24px;background:#f0a81a;color:#1a1300;font-weight:900;font-size:clamp(26px,3.8vw,56px);padding:.25em .6em;border-radius:14px}
@@ -68,7 +68,7 @@ nav button:focus-visible{outline:3px solid #f0a81a}
 <script>
 {
 // Equipo: cambia los nombres y pon la ruta de cada foto (por ejemplo 'fotos/ana.jpg')
-const EQUIPO=[['Integrante 1',''],['Integrante 2',''],['Integrante 3',''],['Integrante 4',''],['Integrante 5','']];
+const EQUIPO=[['Ismael Mamani Mamani','fotos/ismael.jpg'],['Ever Layme Quispe','fotos/ever.jpg'],['Andre Velasque Puma','fotos/andre.jpg'],['Leydi Garcia Cuaresma','fotos/leydi.jpg'],['Nombre por confirmar','fotos/integrante5.jpg']];
 const team=document.getElementById('team');
 EQUIPO.forEach(([n,f])=>{const d=document.createElement('div');const p=document.createElement('div');p.className='ph';
  if(f){const im=document.createElement('img');im.src=f;im.alt=n;p.append(im)}else p.textContent='Foto';
